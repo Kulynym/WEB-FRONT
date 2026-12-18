@@ -25,7 +25,8 @@ test('AC-1.1 public page renders links, products and ₸ prices', async ({ page 
   await expect(
     page.getByRole('region', { name: 'links' }).getByRole('link', { name: 'Instagram' }),
   ).toBeVisible();
-  await expect(page.getByText('Silteme арқылы жасалған')).toBeVisible(); // growth-loop badge
+  // growth-loop badge: rendered in both layouts (one is CSS-hidden), so assert the visible one
+  await expect(page.getByText('Silteme арқылы жасалған').filter({ visible: true })).toBeVisible();
 });
 
 test('AC-1.4 unknown handle shows a 404 page', async ({ page }) => {
