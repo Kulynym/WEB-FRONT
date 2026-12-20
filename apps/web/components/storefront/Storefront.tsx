@@ -142,12 +142,6 @@ export function Storefront({ page, preview = false, className, cover }: Props) {
               ))}
             </section>
           )}
-
-          {page.show_badge && (
-            <footer className="hidden pt-2 text-center @3xl:block">
-              <Badge page={page} preview={preview} label={t('madeWith')} />
-            </footer>
-          )}
         </aside>
 
         <div className="flex flex-col gap-6 @3xl:pt-14">
@@ -162,8 +156,9 @@ export function Storefront({ page, preview = false, className, cover }: Props) {
             />
           )}
 
+          {/* Rendered once on every layout: buyers (and the e2e badge check) see exactly one. */}
           {page.show_badge && (
-            <footer className="pt-2 text-center @3xl:hidden">
+            <footer className="pt-2 text-center">
               <Badge page={page} preview={preview} label={t('madeWith')} />
             </footer>
           )}
