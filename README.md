@@ -5,6 +5,13 @@
 **Track:** B #19 — Linktree / Stan Store (Creator Commerce Hub)
 **Wedge:** localized KZ/CIS edition: KZ/RU UI, ₸ prices, Kaspi-first payment flow, orders delivered to the seller's Telegram (where KZ sellers already work), WhatsApp/Telegram contact buttons.
 
+> **Status (20 Dec 2026): infrastructure paused to stop cloud billing.**
+> The AWS stack (EKS cluster with 4 nodes, RDS PostgreSQL, ElastiCache Redis, NAT gateway, load balancer) was costing about $15–17 a day of our course credit, so after the defense we removed it with `terraform destroy`. The URLs below do not open until the stack is brought back.
+> Nothing in this repository was removed: the infrastructure is code (Terraform + Helm) and can be recreated in about 40 minutes, see [Bring the stack back](#bring-the-stack-back). Database contents (test sellers and orders) were not kept.
+> Evidence of the live system stays in `docs/`: [deploy-day checks](docs/infra/evidence/deploy-day-2026-12-17-prod/checks.md), [load test](docs/load-testing/REPORT.md), [chaos game day](docs/infra/postmortem-03.md), [SSL Labs A+](docs/infra/evidence/tls-2026-12-17/), [phone-triggered agent runs](docs/agents/runs/README.md).
+>
+> *Қазақша:* AWS ақша жеп жатқандықтан, инфрақұрылымды 20.12.2026-да уақытша өшірдік. Код, Terraform және Helm толық сақталған, стек шамамен 40 минутта қайта көтеріледі.
+
 | Env | URL |
 | --- | --- |
 | Prod (public pages + app) | <https://silteme.org.kz> (e.g. <https://silteme.org.kz/@silteme>) |
@@ -12,7 +19,16 @@
 | Dev (phone-triggered deploys) | <https://dev.silteme.org.kz> (its API host has no valid TLS yet: #84) |
 | Observability | `https://obs.silteme.org.kz` (protected; TLS pending: #84) |
 
-> **Status (17 Dec 2026):** live on EKS behind Cloudflare. Prod passed all 12 deploy-day checks (DNS, HTTP→HTTPS, TLS, HSTS, web, public page, API health/readiness, `traceparent`, CDN): [evidence](docs/infra/evidence/deploy-day-2026-12-17-prod/checks.md). Records and the check script: [docs/infra/dns.md](docs/infra/dns.md).
+> **Status (17 Dec 2026, before the pause):** live on EKS behind Cloudflare. Prod passed all 12 deploy-day checks (DNS, HTTP→HTTPS, TLS, HSTS, web, public page, API health/readiness, `traceparent`, CDN): [evidence](docs/infra/evidence/deploy-day-2026-12-17-prod/checks.md). Records and the check script: [docs/infra/dns.md](docs/infra/dns.md).
+
+## Bring the stack back
+
+The remote-state bucket (`silteme-tfstate-696277998603`) was kept, so Terraform starts from an empty state. Full details: [infra/terraform/README.md](infra/terraform/README.md).
+
+1. `terraform -chdir=infra/terraform init -backend-config="bucket=silteme-tfstate-696277998603" -backend-config="region=eu-central-1"`, then `terraform -chdir=infra/terraform apply` (EKS, RDS, Redis, VPC, ECR, Secrets Manager, Cloudflare DNS; about 25 minutes).
+2. Create the dev database and put the real keys (`TELEGRAM_BOT_TOKEN` of @sdusilteme_bot and others) into `silteme/<env>/app` in Secrets Manager.
+3. Build and push the `api`, `web` and `worker` images to ECR, then `helm upgrade --install` the chart in `infra/k8s/silteme` for prod and dev (migrations run as a pre-upgrade job).
+4. Seed the demo page (`pnpm db:seed`) and run the deploy-day checks from [docs/infra/dns.md](docs/infra/dns.md).
 
 ## Architecture (short)
 
